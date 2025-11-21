@@ -1,6 +1,8 @@
 package gov.upsc.post.migration.configuration;
 
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.batch.core.repository.JobRepository;
+import org.springframework.batch.core.repository.support.JobRepositoryFactoryBean;
+import org.springframework.boot.autoconfigure.batch.BatchDataSource;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.context.annotation.Bean;
@@ -14,25 +16,21 @@ import javax.sql.DataSource;
 @Configuration
 public class DataSourceConfig {
 
-    @Bean(name = "batchDataSource")
+
     @Primary
-    @ConfigurationProperties("spring.datasource.batch")
-    public DataSource batchDataSource() {
-        return DataSourceBuilder.create().build();
-    }
-
-    @Bean(name = "appDataSource")
     @ConfigurationProperties("spring.datasource.app")
-
-    public DataSource appDataSource() {
+    @BatchDataSource
+    @Bean
+    public DataSource dataSource() {
         return DataSourceBuilder.create().build();
     }
-
-    @Bean(name = "batchTransactionManager")
-    public PlatformTransactionManager batchTransactionManager(
-            @Qualifier("batchDataSource") DataSource batchDataSource) {
+    @Bean
+    public PlatformTransactionManager transactionManager(
+             DataSource batchDataSource) {
         return new DataSourceTransactionManager(batchDataSource);
     }
+
+
 }
 
 

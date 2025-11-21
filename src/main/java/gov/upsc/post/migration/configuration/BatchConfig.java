@@ -1,15 +1,14 @@
 package gov.upsc.post.migration.configuration;
 
-import gov.upsc.post.migration.entity.Customer;
+import gov.upsc.post.migration.entity.CDHramFulcomEntity;
 import org.springframework.batch.core.Job;
 import org.springframework.batch.core.Step;
 import org.springframework.batch.core.job.builder.JobBuilder;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.item.ItemProcessor;
-import org.springframework.batch.item.database.JdbcBatchItemWriter;
+import org.springframework.batch.item.ItemWriter;
 import org.springframework.batch.item.database.JdbcCursorItemReader;
-import org.springframework.batch.item.database.builder.JdbcBatchItemWriterBuilder;
 import org.springframework.batch.item.database.builder.JdbcCursorItemReaderBuilder;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -24,41 +23,37 @@ public class BatchConfig {
 
     private final DataSource appDataSource; // Postgres
 
-    public BatchConfig(@Qualifier("appDataSource") DataSource appDataSource) {
+    public BatchConfig( DataSource appDataSource) {
         this.appDataSource = appDataSource;
     }
 
     @Bean
-    public JdbcCursorItemReader<Customer> reader() {
-        return new JdbcCursorItemReaderBuilder<Customer>()
-                .dataSource(appDataSource)   // business data comes from Postgres
-                .sql("SELECT id, name FROM customer")
-                .rowMapper(new BeanPropertyRowMapper<>(Customer.class))
+    public JdbcCursorItemReader<CDHramFulcomEntity> reader() {
+        return new JdbcCursorItemReaderBuilder<CDHramFulcomEntity>()
+                .dataSource(appDataSource)   // business data comes from h2
+                .sql("SELECT id FROM USER_DET")
+                .rowMapper(new BeanPropertyRowMapper<>(CDHramFulcomEntity.class))
                 .name("myReader")
                 .build();
     }
 
     @Bean
-    public ItemProcessor<Customer, Customer> processor(){
-        return new CustomerProcessor();
+    public ItemProcessor<CDHramFulcomEntity, CDHramFulcomEntity> processor(){
+        return new CDHramFulcomProcessor();
     }
 
     @Bean
-    public JdbcBatchItemWriter<Customer> writer() {
-        return new JdbcBatchItemWriterBuilder<Customer>()
-                .dataSource(appDataSource)   // write results to Postgres
-                .sql("INSERT INTO Customer (id, name) VALUES (:id, :name)")
-                .beanMapped()
-                .build();
+    public ItemWriter<CDHramFulcomEntity> itemWriter(){
+        return new CDHramFulcomWriter();
     }
 
     @Bean
-    public Step step1(JobRepository jobRepository, PlatformTransactionManager transactionManager) {
+    public Step step1(JobRepository jobRepository,  PlatformTransactionManager transactionManager) {
         return new StepBuilder("step1", jobRepository)
-                .<Customer, Customer>chunk(10, transactionManager)
+                .<CDHramFulcomEntity, CDHramFulcomEntity>chunk(1, transactionManager)
                 .reader(reader())
                 .processor(processor())
-                .writer(writer())
+                .writer(itemWriter())
                 .build();
     }
 
